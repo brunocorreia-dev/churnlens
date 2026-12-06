@@ -1,0 +1,2 @@
+# Dados brutos: versionados byte a byte, sem conversão de fim de linha
+data/raw/** -text
