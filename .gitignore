@@ -3,3 +3,7 @@
 
 # Ambiente virtual
 .venv/
+
+# Python
+__pycache__/
+*.pyc
