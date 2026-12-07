@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-API-009688.svg)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-> 🚧 **Status: em desenvolvimento (Etapa 2).** As seções abaixo descrevem o projeto planejado. Veja o [Roteiro](#roteiro) para saber o que já está pronto.
+> 🚧 **Status: em desenvolvimento (Etapa 3).** As seções abaixo descrevem o projeto planejado. Veja o [Roteiro](#roteiro) para saber o que já está pronto.
 
 ## O que é
 
@@ -89,7 +89,7 @@ A preencher após o treino final (Etapa 4): baseline vs. melhor modelo no conjun
 
 - [x] **Etapa 0:** repositório (estrutura, `.gitignore`, `requirements.txt`, dados)
 - [x] **Etapa 1:** entender os dados
-- [ ] **Etapa 2:** baseline
+- [x] **Etapa 2:** baseline
 - [ ] **Etapa 3:** pré-processamento
 - [ ] **Etapa 4:** treinar e comparar
 - [ ] **Etapa 5:** analisar os erros
