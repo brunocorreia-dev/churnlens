@@ -1,0 +1,68 @@
+{
+  "data": {
+    "rows": 7043,
+    "train_rows": 5634,
+    "test_rows": 1409,
+    "churn_rate_train": 0.2654,
+    "churn_rate_test": 0.2654
+  },
+  "split": {
+    "test_size": 0.2,
+    "stratify": true,
+    "random_state": 42
+  },
+  "models": {
+    "baseline": {
+      "cv": {
+        "roc_auc_mean": 0.5,
+        "roc_auc_std": 0.0,
+        "roc_auc_folds": [
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "test": {
+        "accuracy": 0.7346,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "roc_auc": 0.5,
+        "confusion_matrix": {
+          "tn": 1035,
+          "fp": 0,
+          "fn": 374,
+          "tp": 0
+        }
+      }
+    },
+    "logistic_regression": {
+      "cv": {
+        "roc_auc_mean": 0.8387,
+        "roc_auc_std": 0.0133,
+        "roc_auc_folds": [
+          0.8419,
+          0.8174,
+          0.8312,
+          0.8554,
+          0.8478
+        ]
+      },
+      "test": {
+        "accuracy": 0.7977,
+        "precision": 0.6422,
+        "recall": 0.5374,
+        "f1": 0.5852,
+        "roc_auc": 0.8355,
+        "confusion_matrix": {
+          "tn": 923,
+          "fp": 112,
+          "fn": 173,
+          "tp": 201
+        }
+      }
+    }
+  }
+}
