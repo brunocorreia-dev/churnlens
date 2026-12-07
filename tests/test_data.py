@@ -1,4 +1,6 @@
-from src.data import FEATURES, load_data
+import pandas as pd
+
+from src.data import FEATURES, add_interactions, load_data
 
 
 def test_load_data_shape_and_columns():
@@ -19,3 +21,16 @@ def test_total_charges_blanks_become_nan_only_for_new_customers():
     assert X["total_charges"].dtype == "float64"
     assert missing.sum() == 11
     assert (X.loc[missing, "tenure"] == 0).all()
+
+
+def test_add_interactions_splits_charges_by_internet_type():
+    X = pd.DataFrame(
+        {
+            "monthly_charges": [90.0, 50.0, 20.0],
+            "internet_service": ["Fiber optic", "DSL", "No"],
+        }
+    )
+    result = add_interactions(X)
+    assert result["charges_fiber"].tolist() == [90.0, 0.0, 0.0]
+    assert result["charges_dsl"].tolist() == [0.0, 50.0, 0.0]
+    assert "charges_fiber" not in X.columns  # não altera a entrada

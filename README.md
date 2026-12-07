@@ -11,7 +11,7 @@
 
 ## O que é
 
-O ChurnLens recebe os dados de um cliente de telecom (tipo de contrato, tempo como cliente, cobrança mensal, tipo de internet e forma de pagamento) e devolve a **probabilidade de esse cliente cancelar o serviço**.
+O ChurnLens recebe os dados de um cliente de telecom (tipo de contrato, tempo como cliente, cobrança mensal, tipo de internet, forma de pagamento, serviços de segurança e suporte, fatura digital e se é idoso) e devolve a **probabilidade de esse cliente cancelar o serviço**.
 
 - ✅ Ele prevê **quem** está em risco, a partir dos padrões de clientes que já cancelaram.
 - ❌ Ele **não** prevê **quando** o cliente vai cancelar, nem **por quê**.
@@ -55,7 +55,7 @@ Exemplo de chamada:
 ```bash
 curl -X POST http://127.0.0.1:8000/predict \
   -H 'Content-Type: application/json' \
-  -d '{"tenure": 12, "monthly_charges": 70.0, "total_charges": 840.0, "contract": "Month-to-month", "internet_service": "Fiber optic", "payment_method": "Electronic check"}'
+  -d '{"tenure": 12, "monthly_charges": 70.0, "total_charges": 840.0, "senior_citizen": 0, "contract": "Month-to-month", "internet_service": "Fiber optic", "payment_method": "Electronic check", "online_security": "No", "tech_support": "No", "paperless_billing": "Yes"}'
 ```
 
 ## Estrutura

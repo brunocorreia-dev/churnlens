@@ -23,9 +23,16 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
-from src.data import CATEGORICAL_FEATURES, NUMERIC_FEATURES, load_data
+from src.data import (
+    CATEGORICAL_FEATURES,
+    FEATURES,
+    INTERACTION_FEATURES,
+    NUMERIC_FEATURES,
+    add_interactions,
+    load_data,
+)
 
 RANDOM_STATE = 42
 TEST_SIZE = 0.2
@@ -49,10 +56,16 @@ def build_preprocessor():
             ("scaler", StandardScaler()),
         ]
     )
-    return ColumnTransformer(
+    columns = ColumnTransformer(
         [
-            ("num", numeric, NUMERIC_FEATURES),
+            ("num", numeric, NUMERIC_FEATURES + INTERACTION_FEATURES),
             ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES),
+        ]
+    )
+    return Pipeline(
+        [
+            ("interactions", FunctionTransformer(add_interactions)),
+            ("columns", columns),
         ]
     )
 
@@ -110,6 +123,7 @@ def run(metrics_path=METRICS_PATH):
             "churn_rate_test": round(float(y_test.mean()), 4),
         },
         "split": {"test_size": TEST_SIZE, "stratify": True, "random_state": RANDOM_STATE},
+        "features": {"input": FEATURES, "derived": INTERACTION_FEATURES},
         "models": {},
     }
 

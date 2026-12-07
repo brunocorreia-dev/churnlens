@@ -17,13 +17,45 @@ COLUMNS = {
     "Contract": "contract",
     "InternetService": "internet_service",
     "PaymentMethod": "payment_method",
+    "SeniorCitizen": "senior_citizen",
+    "OnlineSecurity": "online_security",
+    "TechSupport": "tech_support",
+    "PaperlessBilling": "paperless_billing",
     "Churn": "churn",
 }
 
-NUMERIC_FEATURES = ["tenure", "monthly_charges", "total_charges"]
-CATEGORICAL_FEATURES = ["contract", "internet_service", "payment_method"]
+# Features de entrada: o que vem do CSV e o que a API vai receber.
+NUMERIC_FEATURES = ["tenure", "monthly_charges", "total_charges", "senior_citizen"]
+CATEGORICAL_FEATURES = [
+    "contract",
+    "internet_service",
+    "payment_method",
+    "online_security",
+    "tech_support",
+    "paperless_billing",
+]
 FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
+
+# Features derivadas, criadas dentro do Pipeline por `add_interactions`.
+INTERACTION_FEATURES = ["charges_fiber", "charges_dsl"]
+
 TARGET = "churn"
+
+
+def add_interactions(X):
+    """Separa a cobrança mensal por tipo de internet (hipótese 2).
+
+    Dentro do mesmo tipo de internet, quem paga mais cancela menos; no geral,
+    o contrário. Com uma coluna de cobrança por tipo, a regressão logística
+    consegue aprender um efeito diferente para fibra e para DSL.
+
+    Usa só valores da própria linha (nada é ajustado nos dados), então pode
+    rodar dentro do Pipeline sem risco de vazamento.
+    """
+    X = X.copy()
+    X["charges_fiber"] = X["monthly_charges"].where(X["internet_service"] == "Fiber optic", 0.0)
+    X["charges_dsl"] = X["monthly_charges"].where(X["internet_service"] == "DSL", 0.0)
+    return X
 
 
 def load_data(path=RAW_DATA_PATH):

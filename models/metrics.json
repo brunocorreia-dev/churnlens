@@ -11,6 +11,24 @@
     "stratify": true,
     "random_state": 42
   },
+  "features": {
+    "input": [
+      "tenure",
+      "monthly_charges",
+      "total_charges",
+      "senior_citizen",
+      "contract",
+      "internet_service",
+      "payment_method",
+      "online_security",
+      "tech_support",
+      "paperless_billing"
+    ],
+    "derived": [
+      "charges_fiber",
+      "charges_dsl"
+    ]
+  },
   "models": {
     "baseline": {
       "cv": {
@@ -40,27 +58,27 @@
     },
     "logistic_regression": {
       "cv": {
-        "roc_auc_mean": 0.8387,
-        "roc_auc_std": 0.0133,
+        "roc_auc_mean": 0.8457,
+        "roc_auc_std": 0.0132,
         "roc_auc_folds": [
-          0.8419,
-          0.8174,
-          0.8312,
-          0.8554,
-          0.8478
+          0.8492,
+          0.8245,
+          0.8387,
+          0.863,
+          0.8532
         ]
       },
       "test": {
-        "accuracy": 0.7977,
-        "precision": 0.6422,
-        "recall": 0.5374,
-        "f1": 0.5852,
-        "roc_auc": 0.8355,
+        "accuracy": 0.797,
+        "precision": 0.6392,
+        "recall": 0.5401,
+        "f1": 0.5855,
+        "roc_auc": 0.8418,
         "confusion_matrix": {
-          "tn": 923,
-          "fp": 112,
-          "fn": 173,
-          "tp": 201
+          "tn": 921,
+          "fp": 114,
+          "fn": 172,
+          "tp": 202
         }
       }
     }
