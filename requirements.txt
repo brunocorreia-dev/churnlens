@@ -1,3 +1,6 @@
+# Dependências para treinar o modelo e servir a API.
+# Versões mínimas; as exatas usadas no modelo salvo estão em requirements-lock.txt.
 pandas>=3.1
 scikit-learn>=1.9
-pytest>=8
+fastapi>=0.115
+uvicorn>=0.30

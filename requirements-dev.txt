@@ -1,0 +1,7 @@
+# Dependências de desenvolvimento: as do projeto + testes.
+-r requirements.txt
+pytest>=8
+# Cliente HTTP do TestClient nos testes da API. O Starlette novo usa httpx2;
+# o antigo (que o pip escolhe no Python 3.11) só conhece httpx. Os dois ficam.
+httpx2>=2.18
+httpx>=0.28
