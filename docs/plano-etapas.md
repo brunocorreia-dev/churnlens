@@ -1,7 +1,8 @@
 # Plano das próximas etapas
 
-Ponto de partida (dez/2026): Etapas 0 a 5 concluídas. Regressão logística com 10 features + 2 interações,
-ROC-AUC 0,846 ± 0,013 na validação cruzada e 0,842 no teste (baseline: 0,500). 15 testes passando. Modelo: Regressão Logística com limiar 0,401 (`models/model.joblib`).
+Situação (dez/2026): Etapas 0 a 7 concluídas. Regressão logística com 10 features + 2 interações,
+ROC-AUC 0,846 ± 0,013 na validação cruzada e 0,842 no teste (baseline: 0,500), limiar 0,401
+(`models/model.joblib`), servida pela API em `app/main.py`. 32 testes passando.
 
 Regra que vale para todas as etapas: **toda decisão é tomada na validação cruzada do treino.** O teste
 só é olhado de novo na avaliação final da Etapa 4. Cada etapa termina com testes passando, `metrics.json`
@@ -63,7 +64,13 @@ Resultado em `notebooks/etapa5-erros.md`: limiar de máximo F1 (0,401) aplicado 
 
 **Pronto quando:** limiar escolhido e justificado, limitações do modelo documentadas.
 
-## Etapa 6: API
+## Etapa 6: API (concluída)
+
+Resultado: `app/main.py` com `GET /health` e `POST /predict` (devolve `churn_probability`, `churn` e
+`threshold`); `total_charges` opcional (nulo vira 0, como no treino); campos extras recusados.
+`tests/test_api.py` com 17 testes. Dependências separadas em `requirements.txt` (projeto) e
+`requirements-dev.txt` (+ `pytest`, `httpx2` e `httpx`: o Starlette novo usa `httpx2`, o que o pip
+escolhe no Python 3.11 só conhece `httpx`); o CI instala o `requirements-dev.txt`. O que foi planejado:
 
 1. `requirements.txt`: adicionar `fastapi`, `uvicorn`, `httpx` (para o `TestClient`); considerar separar
    `requirements-dev.txt` com `pytest`.
@@ -78,7 +85,12 @@ Resultado em `notebooks/etapa5-erros.md`: limiar de máximo F1 (0,401) aplicado 
 
 **Pronto quando:** o `curl` do README funciona e os testes da API passam no CI.
 
-## Etapa 7: README final e reprodução do zero
+## Etapa 7: README final e reprodução do zero (concluída)
+
+Resultado: `requirements-lock.txt` com as versões exatas (Python 3.14). Num clone novo, com o lock,
+`python -m src.train` gerou `metrics.json` e `model.joblib` idênticos aos versionados, e os 32 testes
+passaram. README com resultado final, API com resposta real e seção de limitações. `Dockerfile` da API
+instala `requirements.txt` restrito pelo lock. O que foi planejado:
 
 1. Fixar versões exatas (`pip freeze > requirements-lock.txt` ou `~=`), já que o README promete reprodução.
 2. Clonar o repositório numa pasta nova, seguir só o README e conferir que o `metrics.json` sai idêntico.
