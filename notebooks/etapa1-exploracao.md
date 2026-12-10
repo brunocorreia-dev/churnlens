@@ -198,4 +198,4 @@ Os sinais se somam. Pelo achado da hipótese 2, porém, o corte "cobrança acima
 - A hipótese 2 mostra que o efeito da cobrança depende do tipo de internet. A regressão logística trata as duas variáveis separadamente e não captura essa inversão. Uma feature de interação, ou um modelo de árvore (Etapa 4), pode capturar.
 - As colunas novas que mais separam os clientes (`OnlineSecurity`, `TechSupport`, `SeniorCitizen`, `PaperlessBilling`) são as candidatas para testar no modelo, sempre comparando na validação cruzada do treino.
 
-
+> **Atualização (commit `f55d0a5`):** `SeniorCitizen`, `OnlineSecurity`, `TechSupport` e `PaperlessBilling` entraram no modelo, junto com a interação cobrança × tipo de internet (`charges_fiber`, `charges_dsl`). ROC-AUC na validação cruzada subiu de 0,839 para 0,846. Os números acima continuam válidos como registro da exploração.

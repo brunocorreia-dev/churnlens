@@ -1,11 +1,10 @@
 import json
 
-from src.data import load_data
 from src.train import run, split_data
 
 
-def test_split_is_80_20_and_stratified():
-    X, y = load_data()
+def test_split_is_80_20_and_stratified(data):
+    X, y = data
     X_train, X_test, y_train, y_test = split_data(X, y)
     assert len(X_test) == round(len(X) * 0.2)
     assert abs(y_train.mean() - y_test.mean()) < 0.005

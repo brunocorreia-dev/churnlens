@@ -1,3 +1,9 @@
+[project]
+name = "churnlens"
+version = "0.1.0"
+description = "Previsão de churn de clientes de telecom com scikit-learn"
+requires-python = ">=3.11"
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pandas as pd
 
-RAW_DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "raw" / "telco-churn.csv"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+RAW_DATA_PATH = PROJECT_ROOT / "data" / "raw" / "telco-churn.csv"
 
 # Nome no CSV -> nome usado no projeto (o mesmo que a API vai receber).
 COLUMNS = {

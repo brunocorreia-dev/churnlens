@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-API-009688.svg)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-> 🚧 **Status: em desenvolvimento (Etapa 3).** As seções abaixo descrevem o projeto planejado. Veja o [Roteiro](#roteiro) para saber o que já está pronto.
+> 🚧 **Status: em desenvolvimento (Etapa 3).** Dados, treino e testes já funcionam; a API e os modelos de árvore ainda são planejados (marcados como *planejado* abaixo). Veja o [Roteiro](#roteiro).
 
 ## O que é
 
@@ -26,10 +26,10 @@ O arquivo bruto fica em `data/raw/telco-churn.csv` e **nunca é editado**: toda 
 
 | Parte | Arquivo | O que faz |
 |---|---|---|
-| Dados | `src/data.py` | Carrega o CSV, define features e alvo |
-| Treino (offline) | `src/train.py` | Roda um baseline (sempre a classe majoritária) e 3 modelos (Regressão Logística, Random Forest e Gradient Boosting) com validação cruzada de 5 folds. Salva o melhor pipeline em `models/model.joblib` |
-| API | `app/main.py` | FastAPI que carrega o modelo salvo e responde `POST /predict` com a probabilidade de churn. **A API nunca treina** |
-| Testes | `tests/test_api.py` | Cobre o endpoint e entradas inválidas |
+| Dados | `src/data.py` | Carrega o CSV, define features, alvo e a interação cobrança × internet |
+| Treino (offline) | `src/train.py` | Compara um baseline (sempre a classe majoritária) com a Regressão Logística em validação cruzada de 5 folds, avalia uma vez no teste e grava `models/metrics.json`. *Planejado (Etapa 4):* Random Forest e Gradient Boosting, e salvar o melhor pipeline em `models/model.joblib` |
+| API | `app/main.py` | *Planejado (Etapa 6):* FastAPI que carrega o modelo salvo e responde `POST /predict` com a probabilidade de churn. **A API nunca treina** |
+| Testes | `tests/` | `test_data.py` e `test_train.py` cobrem carga dos dados, split e treino. *Planejado:* `test_api.py` |
 
 ### Regras do projeto
 
@@ -40,17 +40,17 @@ O arquivo bruto fica em `data/raw/telco-churn.csv` e **nunca é editado**: toda 
 
 ## Como rodar
 
-> ⚠️ Planejado: os comandos abaixo passam a funcionar ao final da Etapa 6.
+Requer Python 3.11+.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate    # Windows (PowerShell): .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m src.train          # treina e salva models/model.joblib
-uvicorn app.main:app --reload
+python -m src.train          # treina e grava models/metrics.json
 pytest -q
 ```
 
-Exemplo de chamada:
+> ⚠️ Planejado (Etapa 6): subir a API com `uvicorn app.main:app --reload` e chamar:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/predict \
@@ -65,11 +65,12 @@ churnlens/
 ├── data/raw/           # CSV original, nunca editado
 ├── src/
 │   ├── data.py         # carrega dados, define features e alvo
-│   └── train.py        # baseline, treino, avaliação, salvamento
-├── app/main.py         # API FastAPI: /health e /predict
-├── models/             # model.joblib e metrics.json (gerados pelo treino)
+│   └── train.py        # baseline, treino, avaliação, métricas
+├── app/main.py         # (planejado) API FastAPI: /health e /predict
+├── models/             # metrics.json (gerado pelo treino); model.joblib planejado
 ├── notebooks/          # exploração (Etapa 1)
-├── tests/test_api.py   # testes da API
+├── tests/              # testes de dados e treino
+├── .github/workflows/  # CI: roda o pytest a cada push
 ├── requirements.txt
 └── README.md
 ```
@@ -95,6 +96,8 @@ A preencher após o treino final (Etapa 4): baseline vs. melhor modelo no conjun
 - [ ] **Etapa 5:** analisar os erros
 - [ ] **Etapa 6:** API
 - [ ] **Etapa 7:** README final e reprodução do zero
+
+Detalhamento das próximas etapas: [docs/plano-etapas.md](docs/plano-etapas.md).
 
 ## Licença
 

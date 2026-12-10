@@ -30,6 +30,7 @@ from src.data import (
     FEATURES,
     INTERACTION_FEATURES,
     NUMERIC_FEATURES,
+    PROJECT_ROOT,
     add_interactions,
     load_data,
 )
@@ -37,7 +38,7 @@ from src.data import (
 RANDOM_STATE = 42
 TEST_SIZE = 0.2
 CV_FOLDS = 5
-METRICS_PATH = Path(__file__).resolve().parents[1] / "models" / "metrics.json"
+METRICS_PATH = PROJECT_ROOT / "models" / "metrics.json"
 
 
 def split_data(X, y):
@@ -48,9 +49,10 @@ def split_data(X, y):
 
 
 def build_preprocessor():
+    """Interações + imputação/escala nas numéricas + one-hot nas categóricas."""
     numeric = Pipeline(
         [
-            # total_charges em branco só acontece com tenure = 0:
+            # Só total_charges tem NaN (em branco quando tenure = 0):
             # o cliente ainda não pagou nada, então o valor certo é 0.
             ("imputer", SimpleImputer(strategy="constant", fill_value=0)),
             ("scaler", StandardScaler()),
@@ -101,9 +103,10 @@ def evaluate(pipeline, X_test, y_test):
     tn, fp, fn, tp = confusion_matrix(y_test, y_pred).ravel()
     return {
         "accuracy": round(float(accuracy_score(y_test, y_pred)), 4),
-        # zero_division=0: o baseline nunca prevê churn, então a precisão é 0.
+        # zero_division=0: o baseline nunca prevê churn; sem isso o sklearn
+        # emite aviso e a precisão/F1 ficariam indefinidas.
         "precision": round(float(precision_score(y_test, y_pred, zero_division=0)), 4),
-        "recall": round(float(recall_score(y_test, y_pred)), 4),
+        "recall": round(float(recall_score(y_test, y_pred, zero_division=0)), 4),
         "f1": round(float(f1_score(y_test, y_pred, zero_division=0)), 4),
         "roc_auc": round(float(roc_auc_score(y_test, y_proba)), 4),
         "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
@@ -144,7 +147,7 @@ def run(metrics_path=METRICS_PATH):
 
 
 def main():
-    metrics = run()
+    metrics = run(METRICS_PATH)
     data = metrics["data"]
     print(
         f"Dados: {data['rows']} linhas | treino {data['train_rows']} | "
@@ -159,7 +162,7 @@ def main():
             f"{test['roc_auc']:>14.3f} {test['accuracy']:>9.3f} {test['precision']:>9.3f} "
             f"{test['recall']:>7.3f} {test['f1']:>6.3f}"
         )
-    print(f"Métricas salvas em {METRICS_PATH.relative_to(METRICS_PATH.parents[1])}")
+    print(f"Métricas salvas em {METRICS_PATH.relative_to(PROJECT_ROOT).as_posix()}")
 
 
 if __name__ == "__main__":
