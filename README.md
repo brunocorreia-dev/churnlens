@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-API-009688.svg)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-> 🚧 **Status: em desenvolvimento (Etapa 4).** Dados, treino e testes já funcionam; a API e os modelos de árvore ainda são planejados (marcados como *planejado* abaixo). Veja o [Roteiro](#roteiro).
+> 🚧 **Status: em desenvolvimento (Etapa 5).** Dados, treino, modelo salvo e testes já funcionam; a API ainda é planejada (marcada como *planejado* abaixo). Veja o [Roteiro](#roteiro).
 
 ## O que é
 
@@ -27,7 +27,7 @@ O arquivo bruto fica em `data/raw/telco-churn.csv` e **nunca é editado**: toda 
 | Parte | Arquivo | O que faz |
 |---|---|---|
 | Dados | `src/data.py` | Carrega o CSV, define features, alvo e a interação cobrança × internet |
-| Treino (offline) | `src/train.py` | Compara um baseline (sempre a classe majoritária) com a Regressão Logística em validação cruzada de 5 folds, avalia uma vez no teste e grava `models/metrics.json`. *Planejado (Etapa 4):* Random Forest e Gradient Boosting, e salvar o melhor pipeline em `models/model.joblib` |
+| Treino (offline) | `src/train.py` | Compara um baseline (sempre a classe majoritária), Regressão Logística, Random Forest e Gradient Boosting, com ajuste leve de hiperparâmetros em validação cruzada de 5 folds só no treino. Escolhe o vencedor pela CV, salva o pipeline em `models/model.joblib`, avalia uma vez no teste e grava `models/metrics.json` |
 | API | `app/main.py` | *Planejado (Etapa 6):* FastAPI que carrega o modelo salvo e responde `POST /predict` com a probabilidade de churn. **A API nunca treina** |
 | Testes | `tests/` | `test_data.py`, `test_preprocess.py` e `test_train.py` cobrem carga dos dados, pré-processamento (incluindo vazamento), split e treino. *Planejado:* `test_api.py` |
 
@@ -46,7 +46,7 @@ Requer Python 3.11+.
 python -m venv .venv
 source .venv/bin/activate    # Windows (PowerShell): .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m src.train          # treina e grava models/metrics.json
+python -m src.train          # treina e grava models/model.joblib e models/metrics.json
 pytest -q
 ```
 
@@ -67,8 +67,8 @@ churnlens/
 │   ├── data.py         # carrega dados, define features e alvo
 │   └── train.py        # baseline, treino, avaliação, métricas
 ├── app/main.py         # (planejado) API FastAPI: /health e /predict
-├── models/             # metrics.json (gerado pelo treino); model.joblib planejado
-├── notebooks/          # exploração (Etapa 1) e pré-processamento (Etapa 3)
+├── models/             # model.joblib e metrics.json (gerados pelo treino)
+├── notebooks/          # anotações das Etapas 1, 3 e 4
 ├── tests/              # testes de dados, pré-processamento e treino
 ├── .github/workflows/  # CI: roda o pytest a cada push
 ├── requirements.txt
@@ -77,12 +77,18 @@ churnlens/
 
 ## Métricas
 
-A preencher após o treino final (Etapa 4): baseline vs. melhor modelo no conjunto de teste.
+ROC-AUC da validação cruzada (5 folds, só no treino) e métricas no conjunto de teste (1.409 clientes), com limiar de 0,5.
+O modelo é escolhido pela CV; o teste só confirma.
 
-| Modelo | ROC-AUC | Precisão | Recall | F1 |
-|---|---|---|---|---|
-| Baseline (DummyClassifier) | – | – | – | – |
-| Melhor modelo | – | – | – | – |
+| Modelo | ROC-AUC (CV) | ROC-AUC (teste) | Precisão | Recall | F1 |
+|---|---|---|---|---|---|
+| Baseline (DummyClassifier) | 0,500 | 0,500 | 0,000 | 0,000 | 0,000 |
+| **Regressão Logística (escolhido)** | 0,846 ± 0,013 | 0,842 | 0,639 | 0,553 | 0,593 |
+| Random Forest | 0,848 ± 0,011 | 0,844 | 0,681 | 0,513 | 0,585 |
+| Gradient Boosting | 0,848 ± 0,012 | 0,845 | 0,654 | 0,516 | 0,577 |
+
+Os três modelos empatam dentro da variação entre folds; a logística fica por ser a mais simples de explicar.
+Detalhes em [notebooks/etapa4-modelos.md](notebooks/etapa4-modelos.md).
 
 **Meta de referência:** ROC-AUC em torno de 0,80 ou mais no teste.
 
@@ -92,7 +98,7 @@ A preencher após o treino final (Etapa 4): baseline vs. melhor modelo no conjun
 - [x] **Etapa 1:** entender os dados
 - [x] **Etapa 2:** baseline
 - [x] **Etapa 3:** pré-processamento
-- [ ] **Etapa 4:** treinar e comparar
+- [x] **Etapa 4:** treinar e comparar
 - [ ] **Etapa 5:** analisar os erros
 - [ ] **Etapa 6:** API
 - [ ] **Etapa 7:** README final e reprodução do zero

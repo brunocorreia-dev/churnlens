@@ -1,16 +1,20 @@
-"""Treino nos dados reais: baseline vs. Regressão Logística.
+"""Treino nos dados reais: baseline, Regressão Logística e modelos de árvore.
 
 1. Separa treino e teste (80/20, estratificado, seed 42) antes de qualquer fit.
-2. Compara os modelos com validação cruzada de 5 folds, só no treino.
-3. Treina no treino inteiro e avalia uma única vez no teste.
-4. Registra tudo em models/metrics.json.
+2. Para cada modelo, ajusta poucos hiperparâmetros com validação cruzada de 5 folds,
+   só no treino.
+3. Escolhe o vencedor pela CV (nunca pelo teste) e o salva em models/model.joblib.
+4. Avalia cada modelo uma única vez no teste e registra tudo em models/metrics.json.
 """
 
 import json
 from pathlib import Path
 
+import joblib
+import sklearn
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -21,7 +25,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
@@ -39,6 +43,10 @@ RANDOM_STATE = 42
 TEST_SIZE = 0.2
 CV_FOLDS = 5
 METRICS_PATH = PROJECT_ROOT / "models" / "metrics.json"
+MODEL_PATH = PROJECT_ROOT / "models" / "model.joblib"
+
+# Modelo de referência: em empate técnico com ele, ele é o escolhido.
+REFERENCE_MODEL = "logistic_regression"
 
 
 def split_data(X, y):
@@ -49,7 +57,7 @@ def split_data(X, y):
 
 
 def build_preprocessor():
-    """Interações + imputação/escala nas numéricas + one-hot nas categóricas."""
+    """Para a logística: interações + imputação/escala nas numéricas + one-hot."""
     numeric = Pipeline(
         [
             # Só total_charges tem NaN (em branco quando tenure = 0):
@@ -72,29 +80,108 @@ def build_preprocessor():
     )
 
 
+def build_tree_preprocessor():
+    """Para as árvores: sem escala e sem interações explícitas.
+
+    Árvores não dependem da escala e aprendem sozinhas a combinar cobrança
+    e tipo de internet, dividindo primeiro por um e depois pelo outro.
+    """
+    return ColumnTransformer(
+        [
+            ("num", SimpleImputer(strategy="constant", fill_value=0), NUMERIC_FEATURES),
+            ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES),
+        ]
+    )
+
+
 def build_models():
-    """Cada modelo é um Pipeline único: pré-processamento + estimador."""
+    """Cada modelo: um Pipeline único (pré-processamento + estimador) e sua grade.
+
+    As grades são pequenas de propósito: poucos valores, nos parâmetros que
+    mais mudam o resultado.
+    """
     return {
-        "baseline": Pipeline(
-            [("model", DummyClassifier(strategy="most_frequent"))]
+        "baseline": (
+            Pipeline([("model", DummyClassifier(strategy="most_frequent"))]),
+            {},
         ),
-        "logistic_regression": Pipeline(
-            [
-                ("preprocess", build_preprocessor()),
-                ("model", LogisticRegression(max_iter=1000)),
-            ]
+        "logistic_regression": (
+            Pipeline(
+                [
+                    ("preprocess", build_preprocessor()),
+                    ("model", LogisticRegression(max_iter=1000)),
+                ]
+            ),
+            {"model__C": [0.01, 0.1, 1.0, 10.0]},
+        ),
+        "random_forest": (
+            Pipeline(
+                [
+                    ("preprocess", build_tree_preprocessor()),
+                    (
+                        "model",
+                        RandomForestClassifier(
+                            n_estimators=300, n_jobs=-1, random_state=RANDOM_STATE
+                        ),
+                    ),
+                ]
+            ),
+            {"model__min_samples_leaf": [5, 20, 50]},
+        ),
+        "gradient_boosting": (
+            Pipeline(
+                [
+                    ("preprocess", build_tree_preprocessor()),
+                    (
+                        "model",
+                        HistGradientBoostingClassifier(
+                            max_iter=200, random_state=RANDOM_STATE
+                        ),
+                    ),
+                ]
+            ),
+            {
+                "model__learning_rate": [0.03, 0.1],
+                "model__max_leaf_nodes": [8, 31],
+            },
         ),
     }
 
 
-def cross_validate(pipeline, X_train, y_train):
+def tune(pipeline, param_grid, X_train, y_train):
+    """Busca em grade com CV de 5 folds no treino; devolve o pipeline e o resumo.
+
+    O pipeline devolvido já vem retreinado no treino inteiro com os melhores
+    parâmetros. Com grade vazia (baseline), é uma CV simples.
+    """
     cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
-    scores = cross_val_score(pipeline, X_train, y_train, cv=cv, scoring="roc_auc")
-    return {
-        "roc_auc_mean": round(float(scores.mean()), 4),
-        "roc_auc_std": round(float(scores.std()), 4),
-        "roc_auc_folds": [round(float(s), 4) for s in scores],
+    search = GridSearchCV(pipeline, param_grid, cv=cv, scoring="roc_auc", refit=True)
+    search.fit(X_train, y_train)
+
+    best = search.best_index_
+    folds = [search.cv_results_[f"split{i}_test_score"][best] for i in range(CV_FOLDS)]
+    summary = {
+        "best_params": {k.removeprefix("model__"): v for k, v in search.best_params_.items()},
+        "roc_auc_mean": round(float(search.cv_results_["mean_test_score"][best]), 4),
+        "roc_auc_std": round(float(search.cv_results_["std_test_score"][best]), 4),
+        "roc_auc_folds": [round(float(s), 4) for s in folds],
     }
+    return search.best_estimator_, summary
+
+
+def select_best(cv_results):
+    """Escolhe o modelo pela CV, nunca pelo teste.
+
+    Fica o de maior ROC-AUC médio, a não ser que a vantagem dele sobre o modelo
+    de referência (logística) seja menor que o desvio-padrão da referência entre
+    folds: aí é empate técnico e fica a referência, mais simples de explicar.
+    """
+    best = max(cv_results, key=lambda name: cv_results[name]["roc_auc_mean"])
+    reference = cv_results[REFERENCE_MODEL]
+    advantage = cv_results[best]["roc_auc_mean"] - reference["roc_auc_mean"]
+    if best != REFERENCE_MODEL and advantage < reference["roc_auc_std"]:
+        return REFERENCE_MODEL
+    return best
 
 
 def evaluate(pipeline, X_test, y_test):
@@ -113,9 +200,18 @@ def evaluate(pipeline, X_test, y_test):
     }
 
 
-def run(metrics_path=METRICS_PATH):
+def run(metrics_path=METRICS_PATH, model_path=MODEL_PATH):
     X, y = load_data()
     X_train, X_test, y_train, y_test = split_data(X, y)
+
+    fitted, cv_results = {}, {}
+    for name, (pipeline, param_grid) in build_models().items():
+        fitted[name], cv_results[name] = tune(pipeline, param_grid, X_train, y_train)
+
+    selected = select_best(cv_results)
+    model_path = Path(model_path)
+    model_path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(fitted[selected], model_path)
 
     metrics = {
         "data": {
@@ -127,16 +223,16 @@ def run(metrics_path=METRICS_PATH):
         },
         "split": {"test_size": TEST_SIZE, "stratify": True, "random_state": RANDOM_STATE},
         "features": {"input": FEATURES, "derived": INTERACTION_FEATURES},
-        "models": {},
+        "selected_model": {
+            "name": selected,
+            "path": model_path.name,
+            "sklearn_version": sklearn.__version__,
+        },
+        "models": {
+            name: {"cv": cv_results[name], "test": evaluate(fitted[name], X_test, y_test)}
+            for name in fitted
+        },
     }
-
-    for name, pipeline in build_models().items():
-        cv_scores = cross_validate(pipeline, X_train, y_train)
-        pipeline.fit(X_train, y_train)
-        metrics["models"][name] = {
-            "cv": cv_scores,
-            "test": evaluate(pipeline, X_test, y_test),
-        }
 
     metrics_path = Path(metrics_path)
     metrics_path.parent.mkdir(parents=True, exist_ok=True)
@@ -147,7 +243,7 @@ def run(metrics_path=METRICS_PATH):
 
 
 def main():
-    metrics = run(METRICS_PATH)
+    metrics = run(METRICS_PATH, MODEL_PATH)
     data = metrics["data"]
     print(
         f"Dados: {data['rows']} linhas | treino {data['train_rows']} | "
@@ -162,6 +258,8 @@ def main():
             f"{test['roc_auc']:>14.3f} {test['accuracy']:>9.3f} {test['precision']:>9.3f} "
             f"{test['recall']:>7.3f} {test['f1']:>6.3f}"
         )
+    print(f"Escolhido pela CV: {metrics['selected_model']['name']}")
+    print(f"Modelo salvo em {MODEL_PATH.relative_to(PROJECT_ROOT).as_posix()}")
     print(f"Métricas salvas em {METRICS_PATH.relative_to(PROJECT_ROOT).as_posix()}")
 
 

@@ -1,7 +1,7 @@
 # Plano das próximas etapas
 
-Ponto de partida (dez/2026): Etapas 0 a 3 concluídas. Regressão logística com 10 features + 2 interações,
-ROC-AUC 0,846 ± 0,013 na validação cruzada e 0,842 no teste (baseline: 0,500). 10 testes passando.
+Ponto de partida (dez/2026): Etapas 0 a 4 concluídas. Regressão logística com 10 features + 2 interações,
+ROC-AUC 0,846 ± 0,013 na validação cruzada e 0,842 no teste (baseline: 0,500). 13 testes passando. Modelo escolhido na Etapa 4: Regressão Logística (`models/model.joblib`).
 
 Regra que vale para todas as etapas: **toda decisão é tomada na validação cruzada do treino.** O teste
 só é olhado de novo na avaliação final da Etapa 4. Cada etapa termina com testes passando, `metrics.json`
@@ -26,7 +26,10 @@ O que foi feito:
 
 **Pronto quando:** lista final de features decidida e justificada, testes novos passando.
 
-## Etapa 4: treinar e comparar
+## Etapa 4: treinar e comparar (concluída)
+
+Resultado em `notebooks/etapa4-modelos.md`: os três modelos empatam na CV (0,846 a 0,848); ficou a logística.
+`model.joblib` (6 KB) é versionado. O que foi feito:
 
 1. Adicionar `random_forest` e `gradient_boosting` (`HistGradientBoostingClassifier`) em `build_models()`.
    Árvores não precisam de escala: criar um pré-processador próprio (one-hot + imputação, sem `StandardScaler`).

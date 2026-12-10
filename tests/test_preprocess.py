@@ -14,7 +14,8 @@ def train_test(data):
 @pytest.fixture(scope="module")
 def fitted_logistic(train_test):
     X_train, _, y_train, _ = train_test
-    return build_models()["logistic_regression"].fit(X_train, y_train)
+    pipeline, _ = build_models()["logistic_regression"]
+    return pipeline.fit(X_train, y_train)
 
 
 def test_output_has_one_column_per_numeric_and_category(train_test):
