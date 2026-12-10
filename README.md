@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-API-009688.svg)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-> 🚧 **Status: em desenvolvimento (Etapa 5).** Dados, treino, modelo salvo e testes já funcionam; a API ainda é planejada (marcada como *planejado* abaixo). Veja o [Roteiro](#roteiro).
+> 🚧 **Status: em desenvolvimento (Etapa 6).** Dados, treino, modelo salvo e testes já funcionam; a API ainda é planejada (marcada como *planejado* abaixo). Veja o [Roteiro](#roteiro).
 
 ## O que é
 
@@ -27,7 +27,7 @@ O arquivo bruto fica em `data/raw/telco-churn.csv` e **nunca é editado**: toda 
 | Parte | Arquivo | O que faz |
 |---|---|---|
 | Dados | `src/data.py` | Carrega o CSV, define features, alvo e a interação cobrança × internet |
-| Treino (offline) | `src/train.py` | Compara um baseline (sempre a classe majoritária), Regressão Logística, Random Forest e Gradient Boosting, com ajuste leve de hiperparâmetros em validação cruzada de 5 folds só no treino. Escolhe o vencedor pela CV, salva o pipeline em `models/model.joblib`, avalia uma vez no teste e grava `models/metrics.json` |
+| Treino (offline) | `src/train.py` | Compara um baseline (sempre a classe majoritária), Regressão Logística, Random Forest e Gradient Boosting, com ajuste leve de hiperparâmetros em validação cruzada de 5 folds só no treino. Escolhe o vencedor pela CV, ajusta o limiar de decisão (máximo F1), salva o modelo com o limiar em `models/model.joblib`, avalia uma vez no teste e grava `models/metrics.json` |
 | API | `app/main.py` | *Planejado (Etapa 6):* FastAPI que carrega o modelo salvo e responde `POST /predict` com a probabilidade de churn. **A API nunca treina** |
 | Testes | `tests/` | `test_data.py`, `test_preprocess.py` e `test_train.py` cobrem carga dos dados, pré-processamento (incluindo vazamento), split e treino. *Planejado:* `test_api.py` |
 
@@ -68,7 +68,7 @@ churnlens/
 │   └── train.py        # baseline, treino, avaliação, métricas
 ├── app/main.py         # (planejado) API FastAPI: /health e /predict
 ├── models/             # model.joblib e metrics.json (gerados pelo treino)
-├── notebooks/          # anotações das Etapas 1, 3 e 4
+├── notebooks/          # anotações das Etapas 1, 3, 4 e 5
 ├── tests/              # testes de dados, pré-processamento e treino
 ├── .github/workflows/  # CI: roda o pytest a cada push
 ├── requirements.txt
@@ -90,6 +90,11 @@ O modelo é escolhido pela CV; o teste só confirma.
 Os três modelos empatam dentro da variação entre folds; a logística fica por ser a mais simples de explicar.
 Detalhes em [notebooks/etapa4-modelos.md](notebooks/etapa4-modelos.md).
 
+**Limiar de decisão:** em vez de 0,5, o modelo salvo usa **0,401**, escolhido por CV no treino para maximizar o F1.
+No teste, a logística passa de precisão 0,639 / recall 0,553 / F1 0,593 para **0,576 / 0,682 / 0,624**: acha 68% de
+quem cancela em vez de 55%. As probabilidades estão bem calibradas. Análise em
+[notebooks/etapa5-erros.md](notebooks/etapa5-erros.md).
+
 **Meta de referência:** ROC-AUC em torno de 0,80 ou mais no teste.
 
 ## Roteiro
@@ -99,7 +104,7 @@ Detalhes em [notebooks/etapa4-modelos.md](notebooks/etapa4-modelos.md).
 - [x] **Etapa 2:** baseline
 - [x] **Etapa 3:** pré-processamento
 - [x] **Etapa 4:** treinar e comparar
-- [ ] **Etapa 5:** analisar os erros
+- [x] **Etapa 5:** analisar os erros
 - [ ] **Etapa 6:** API
 - [ ] **Etapa 7:** README final e reprodução do zero
 

@@ -1,7 +1,7 @@
 # Plano das próximas etapas
 
-Ponto de partida (dez/2026): Etapas 0 a 4 concluídas. Regressão logística com 10 features + 2 interações,
-ROC-AUC 0,846 ± 0,013 na validação cruzada e 0,842 no teste (baseline: 0,500). 13 testes passando. Modelo escolhido na Etapa 4: Regressão Logística (`models/model.joblib`).
+Ponto de partida (dez/2026): Etapas 0 a 5 concluídas. Regressão logística com 10 features + 2 interações,
+ROC-AUC 0,846 ± 0,013 na validação cruzada e 0,842 no teste (baseline: 0,500). 15 testes passando. Modelo: Regressão Logística com limiar 0,401 (`models/model.joblib`).
 
 Regra que vale para todas as etapas: **toda decisão é tomada na validação cruzada do treino.** O teste
 só é olhado de novo na avaliação final da Etapa 4. Cada etapa termina com testes passando, `metrics.json`
@@ -45,7 +45,10 @@ Resultado em `notebooks/etapa4-modelos.md`: os três modelos empatam na CV (0,84
 
 **Pronto quando:** `python -m src.train` gera `model.joblib`; teste garante que o arquivo carrega e prevê.
 
-## Etapa 5: analisar os erros
+## Etapa 5: analisar os erros (concluída)
+
+Resultado em `notebooks/etapa5-erros.md`: limiar de máximo F1 (0,401) aplicado no treino com
+`TunedThresholdClassifierCV`; `class_weight` descartado; calibração boa. O que foi feito:
 
 1. Curva precisão × recall no treino (CV com `cross_val_predict`) e **escolha do limiar de decisão**
    (hoje 0,5 dá recall de 54%; para churn normalmente vale trocar precisão por recall). Salvar o limiar

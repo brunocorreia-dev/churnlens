@@ -3,8 +3,10 @@
 1. Separa treino e teste (80/20, estratificado, seed 42) antes de qualquer fit.
 2. Para cada modelo, ajusta poucos hiperparâmetros com validação cruzada de 5 folds,
    só no treino.
-3. Escolhe o vencedor pela CV (nunca pelo teste) e o salva em models/model.joblib.
-4. Avalia cada modelo uma única vez no teste e registra tudo em models/metrics.json.
+3. Escolhe o vencedor pela CV (nunca pelo teste).
+4. Ajusta o limiar de decisão do vencedor (máximo F1, também por CV no treino) e
+   salva o modelo com o limiar em models/model.joblib.
+5. Avalia cada modelo uma única vez no teste e registra tudo em models/metrics.json.
 """
 
 import json
@@ -25,7 +27,12 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
+from sklearn.model_selection import (
+    GridSearchCV,
+    StratifiedKFold,
+    TunedThresholdClassifierCV,
+    train_test_split,
+)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
@@ -47,6 +54,13 @@ MODEL_PATH = PROJECT_ROOT / "models" / "model.joblib"
 
 # Modelo de referência: em empate técnico com ele, ele é o escolhido.
 REFERENCE_MODEL = "logistic_regression"
+# Critério do limiar de decisão (Etapa 5): equilíbrio entre precisão e recall.
+THRESHOLD_SCORING = "f1"
+
+
+def make_cv():
+    """Os mesmos 5 folds estratificados em toda busca e ajuste no treino."""
+    return StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
 
 
 def split_data(X, y):
@@ -154,8 +168,7 @@ def tune(pipeline, param_grid, X_train, y_train):
     O pipeline devolvido já vem retreinado no treino inteiro com os melhores
     parâmetros. Com grade vazia (baseline), é uma CV simples.
     """
-    cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
-    search = GridSearchCV(pipeline, param_grid, cv=cv, scoring="roc_auc", refit=True)
+    search = GridSearchCV(pipeline, param_grid, cv=make_cv(), scoring="roc_auc", refit=True)
     search.fit(X_train, y_train)
 
     best = search.best_index_
@@ -184,6 +197,16 @@ def select_best(cv_results):
     return best
 
 
+def tune_threshold(pipeline, X_train, y_train):
+    """Troca o limiar de 0,5 pelo que maximiza o F1 nas previsões fora do fold.
+
+    O limiar fica guardado no próprio modelo: `predict` já o aplica, e
+    `predict_proba` continua devolvendo a probabilidade sem alteração.
+    """
+    tuned = TunedThresholdClassifierCV(pipeline, scoring=THRESHOLD_SCORING, cv=make_cv())
+    return tuned.fit(X_train, y_train)
+
+
 def evaluate(pipeline, X_test, y_test):
     y_pred = pipeline.predict(X_test)
     y_proba = pipeline.predict_proba(X_test)[:, 1]
@@ -209,9 +232,10 @@ def run(metrics_path=METRICS_PATH, model_path=MODEL_PATH):
         fitted[name], cv_results[name] = tune(pipeline, param_grid, X_train, y_train)
 
     selected = select_best(cv_results)
+    model = tune_threshold(fitted[selected], X_train, y_train)
     model_path = Path(model_path)
     model_path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(fitted[selected], model_path)
+    joblib.dump(model, model_path)
 
     metrics = {
         "data": {
@@ -227,6 +251,9 @@ def run(metrics_path=METRICS_PATH, model_path=MODEL_PATH):
             "name": selected,
             "path": model_path.name,
             "sklearn_version": sklearn.__version__,
+            "threshold": round(float(model.best_threshold_), 4),
+            "threshold_scoring": THRESHOLD_SCORING,
+            "test": evaluate(model, X_test, y_test),
         },
         "models": {
             name: {"cv": cv_results[name], "test": evaluate(fitted[name], X_test, y_test)}
@@ -258,7 +285,13 @@ def main():
             f"{test['roc_auc']:>14.3f} {test['accuracy']:>9.3f} {test['precision']:>9.3f} "
             f"{test['recall']:>7.3f} {test['f1']:>6.3f}"
         )
-    print(f"Escolhido pela CV: {metrics['selected_model']['name']}")
+    selected = metrics["selected_model"]
+    test = selected["test"]
+    print(
+        f"Escolhido pela CV: {selected['name']} | limiar {selected['threshold']:.3f} "
+        f"({selected['threshold_scoring']}) -> teste: precisão {test['precision']:.3f}, "
+        f"recall {test['recall']:.3f}, F1 {test['f1']:.3f}"
+    )
     print(f"Modelo salvo em {MODEL_PATH.relative_to(PROJECT_ROOT).as_posix()}")
     print(f"Métricas salvas em {METRICS_PATH.relative_to(PROJECT_ROOT).as_posix()}")
 

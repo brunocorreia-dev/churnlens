@@ -32,7 +32,22 @@
   "selected_model": {
     "name": "logistic_regression",
     "path": "model.joblib",
-    "sklearn_version": "1.9.1"
+    "sklearn_version": "1.9.1",
+    "threshold": 0.4009,
+    "threshold_scoring": "f1",
+    "test": {
+      "accuracy": 0.7821,
+      "precision": 0.5756,
+      "recall": 0.6818,
+      "f1": 0.6242,
+      "roc_auc": 0.842,
+      "confusion_matrix": {
+        "tn": 847,
+        "fp": 188,
+        "fn": 119,
+        "tp": 255
+      }
+    }
   },
   "models": {
     "baseline": {

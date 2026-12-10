@@ -20,8 +20,18 @@ Com o limiar padrão de 0,5, o modelo encontra só 54% de quem cancela.
 
 **Decisão: limiar que maximiza o F1, por volta de 0,40.** O recall sobe de 54% para 68%, e a precisão cai
 só de 65% para 60%. Otimizar o F2 (que pesa mais o recall) levaria o limiar a 0,16 e marcaria mais da metade
-da base, o que é amplo demais para uma ação de retenção. O limiar exato é escolhido no treino por
-`TunedThresholdClassifierCV` e fica registrado em `models/metrics.json`.
+da base, o que é amplo demais para uma ação de retenção.
+
+**Aplicado em `src/train.py`:** `TunedThresholdClassifierCV` escolhe o limiar por CV no treino (**0,401**) e
+o guarda dentro do `models/model.joblib`, então `predict` já usa o limiar e `predict_proba` não muda.
+Resultado no teste (1.409 clientes):
+
+| Limiar | Precisão | Recall | F1 |
+|---|---|---|---|
+| 0,5 (padrão) | 0,639 | 0,553 | 0,593 |
+| **0,401 (ajustado)** | **0,576** | **0,682** | **0,624** |
+
+O teste confirma o que a CV indicou: cerca de 13 pontos a mais de recall, em troca de 6 de precisão.
 
 ## 2. `class_weight="balanced"` em vez de ajustar o limiar
 

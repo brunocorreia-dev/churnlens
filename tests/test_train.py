@@ -55,3 +55,18 @@ def test_saved_model_is_the_selected_one_and_predicts(data, trained):
     assert selected in metrics["models"] and selected != "baseline"
     proba = model.predict_proba(X.head(5))[:, 1]
     assert ((proba >= 0) & (proba <= 1)).all()
+
+
+def test_selected_model_has_tuned_threshold(trained):
+    metrics, model_path = trained
+    selected = metrics["selected_model"]
+    threshold = selected["threshold"]
+    assert 0.0 < threshold < 1.0 and threshold != 0.5
+    assert joblib.load(model_path).best_threshold_ == pytest.approx(threshold, abs=1e-4)
+
+
+def test_tuned_threshold_raises_recall_over_default(trained):
+    metrics, _ = trained
+    selected = metrics["selected_model"]
+    default = metrics["models"][selected["name"]]["test"]
+    assert selected["test"]["recall"] > default["recall"]
