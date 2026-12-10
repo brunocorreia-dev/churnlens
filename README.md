@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-API-009688.svg)](https://fastapi.tiangolo.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-> 🚧 **Status: em desenvolvimento (Etapa 3).** Dados, treino e testes já funcionam; a API e os modelos de árvore ainda são planejados (marcados como *planejado* abaixo). Veja o [Roteiro](#roteiro).
+> 🚧 **Status: em desenvolvimento (Etapa 4).** Dados, treino e testes já funcionam; a API e os modelos de árvore ainda são planejados (marcados como *planejado* abaixo). Veja o [Roteiro](#roteiro).
 
 ## O que é
 
@@ -29,7 +29,7 @@ O arquivo bruto fica em `data/raw/telco-churn.csv` e **nunca é editado**: toda 
 | Dados | `src/data.py` | Carrega o CSV, define features, alvo e a interação cobrança × internet |
 | Treino (offline) | `src/train.py` | Compara um baseline (sempre a classe majoritária) com a Regressão Logística em validação cruzada de 5 folds, avalia uma vez no teste e grava `models/metrics.json`. *Planejado (Etapa 4):* Random Forest e Gradient Boosting, e salvar o melhor pipeline em `models/model.joblib` |
 | API | `app/main.py` | *Planejado (Etapa 6):* FastAPI que carrega o modelo salvo e responde `POST /predict` com a probabilidade de churn. **A API nunca treina** |
-| Testes | `tests/` | `test_data.py` e `test_train.py` cobrem carga dos dados, split e treino. *Planejado:* `test_api.py` |
+| Testes | `tests/` | `test_data.py`, `test_preprocess.py` e `test_train.py` cobrem carga dos dados, pré-processamento (incluindo vazamento), split e treino. *Planejado:* `test_api.py` |
 
 ### Regras do projeto
 
@@ -68,8 +68,8 @@ churnlens/
 │   └── train.py        # baseline, treino, avaliação, métricas
 ├── app/main.py         # (planejado) API FastAPI: /health e /predict
 ├── models/             # metrics.json (gerado pelo treino); model.joblib planejado
-├── notebooks/          # exploração (Etapa 1)
-├── tests/              # testes de dados e treino
+├── notebooks/          # exploração (Etapa 1) e pré-processamento (Etapa 3)
+├── tests/              # testes de dados, pré-processamento e treino
 ├── .github/workflows/  # CI: roda o pytest a cada push
 ├── requirements.txt
 └── README.md
@@ -91,7 +91,7 @@ A preencher após o treino final (Etapa 4): baseline vs. melhor modelo no conjun
 - [x] **Etapa 0:** repositório (estrutura, `.gitignore`, `requirements.txt`, dados)
 - [x] **Etapa 1:** entender os dados
 - [x] **Etapa 2:** baseline
-- [ ] **Etapa 3:** pré-processamento
+- [x] **Etapa 3:** pré-processamento
 - [ ] **Etapa 4:** treinar e comparar
 - [ ] **Etapa 5:** analisar os erros
 - [ ] **Etapa 6:** API

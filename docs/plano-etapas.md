@@ -1,15 +1,17 @@
 # Plano das próximas etapas
 
-Ponto de partida (dez/2026): Etapas 0 a 2 concluídas. Regressão logística com 10 features + 2 interações,
-ROC-AUC 0,846 ± 0,013 na validação cruzada e 0,842 no teste (baseline: 0,500). 6 testes passando.
+Ponto de partida (dez/2026): Etapas 0 a 3 concluídas. Regressão logística com 10 features + 2 interações,
+ROC-AUC 0,846 ± 0,013 na validação cruzada e 0,842 no teste (baseline: 0,500). 10 testes passando.
 
 Regra que vale para todas as etapas: **toda decisão é tomada na validação cruzada do treino.** O teste
 só é olhado de novo na avaliação final da Etapa 4. Cada etapa termina com testes passando, `metrics.json`
 regenerado e um commit.
 
-## Etapa 3: pré-processamento (em andamento)
+## Etapa 3: pré-processamento (concluída)
 
-O `Pipeline` já faz imputação, escala, one-hot e interações. Falta fechar:
+Resultado em `notebooks/etapa3-preprocessamento.md`: nenhuma das 4 colunas candidatas passou no critério
+(ganho máximo +0,0004), features mantidas; testes de pipeline e anti-vazamento em `tests/test_preprocess.py`.
+O que foi feito:
 
 1. **Testar as colunas candidatas restantes** (`OnlineBackup`, `DeviceProtection`, `Partner`, `Dependents`),
    uma de cada vez, e manter só as que melhoram o ROC-AUC da CV além do desvio-padrão (~0,013).
